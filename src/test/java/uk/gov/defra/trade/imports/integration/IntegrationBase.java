@@ -26,7 +26,6 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.http.client.HttpComponentsClientHttpRequestFactory;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -128,7 +127,6 @@ abstract class IntegrationBase {
     String getToken(String clientType) {
         final RestClient restClient =
             RestClient.builder()
-                .requestFactory(new HttpComponentsClientHttpRequestFactory())
                 .baseUrl(
                     "http://%s:%d"
                         .formatted(OAUTH_CONTAINER.getHost(), OAUTH_CONTAINER.getMappedPort(8080)))
