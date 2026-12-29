@@ -1,7 +1,10 @@
 package uk.gov.defra.trade.imports.logging;
 
+import org.slf4j.spi.LoggingEventBuilder;
+
 /**
- * The ECS field names a log line carries, as key-value pairs or MDC entries.
+ * The ECS field names a log line carries, as key-value pairs or MDC entries, and a helper that
+ * adds a tenant message to a line unless it is null.
  */
 public final class LogFields {
 
@@ -19,4 +22,10 @@ public final class LogFields {
   public static final String ERROR_MESSAGE = "error.message";
 
   private LogFields() {}
+
+  /** Adds the text to the line as its tenant message, unless the text is null. */
+  public static LoggingEventBuilder withTenantMessage(
+      LoggingEventBuilder line, String tenantMessage) {
+    return tenantMessage == null ? line : line.addKeyValue(TENANT_MESSAGE, tenantMessage);
+  }
 }

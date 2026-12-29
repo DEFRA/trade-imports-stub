@@ -1,49 +1,102 @@
 package uk.gov.defra.trade.imports.configuration;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static uk.gov.defra.trade.imports.testsupport.CapturedLogs.assertOneLine;
+import static uk.gov.defra.trade.imports.testsupport.CapturedLogs.assertOneLineWithFields;
+import static uk.gov.defra.trade.imports.testsupport.CapturedLogs.loggedBy;
 
-import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.spi.ILoggingEvent;
-import ch.qos.logback.core.read.ListAppender;
+import java.net.InetSocketAddress;
+import java.net.Proxy;
+import java.net.ProxySelector;
+import java.net.URI;
 import java.util.List;
-import org.junit.jupiter.api.AfterEach;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.slf4j.LoggerFactory;
-import org.springframework.test.util.ReflectionTestUtils;
+import uk.gov.defra.trade.imports.logging.ExceptionWithoutInput;
 
 class ProxyConfigTest {
 
-    private final ProxyConfig proxyConfig = new ProxyConfig();
-
-    @AfterEach
-    void clearProxyProperties() {
-        System.clearProperty("http.proxyHost");
-        System.clearProperty("http.proxyPort");
-        System.clearProperty("https.proxyHost");
-        System.clearProperty("https.proxyPort");
-    }
+    private static final URI OUTBOUND_ENDPOINT = URI.create("https://api.example.gov.uk");
 
     @ParameterizedTest
     @ValueSource(strings = {
         "http://proxy-user:s3cret-password@proxy example:3128",
         "proxy-user:s3cret-password@proxy.example:3128",
-        "http://proxy-user:s3cret@password@proxy.example:3128"
+        "http://proxy-user:s3cret@password@proxy.example:3128",
+        "http://proxy-user:s3cret-password@proxy.example",
+        "http://proxy-user:s3cret-password@proxy.example:99999"
     })
-    void configureProxy_unusableUrlWithCredentials_setsNoProxyAndLogsTheUrlRedactedWithoutThrowable(String proxyUrl) {
-        ReflectionTestUtils.setField(proxyConfig, "httpProxy", proxyUrl);
+    void proxyConfig_unusableUrl_failsStartupNamingTheRedactedUrlWithNoPartOfTheUserInfo(String proxyUrl) {
+        assertThatThrownBy(() -> new ProxyConfig(proxyUrl))
+            .isInstanceOf(IllegalStateException.class)
+            .hasMessageStartingWith("HTTP_PROXY cannot be used, expected http://host:port: ")
+            .hasMessageContaining("***@")
+            .hasMessageNotContaining("proxy-user")
+            .hasMessageNotContaining("s3cret")
+            .hasMessageNotContaining("password");
+    }
 
-        List<ILoggingEvent> events = logEventsWhileConfiguringProxy();
+    @Test
+    void proxyConfig_unparseableUrl_failsStartupWithTheParseFailureStandingInAsItsCause() {
+        assertThatThrownBy(() -> new ProxyConfig("http://proxy example:3128"))
+            .isInstanceOf(IllegalStateException.class)
+            .hasMessage("HTTP_PROXY cannot be used, expected http://host:port: http://proxy example:3128")
+            .cause()
+            .isInstanceOf(ExceptionWithoutInput.class)
+            .hasToString(IllegalArgumentException.class.getName()
+                + ": Exception whose message can quote its input: " + IllegalArgumentException.class.getName());
+    }
+
+    @Test
+    void proxyConfig_urlWithoutPort_failsStartupNamingTheUrl() {
+        assertThatThrownBy(() -> new ProxyConfig("http://proxy.example"))
+            .isInstanceOf(IllegalStateException.class)
+            .hasMessage("HTTP_PROXY cannot be used, expected http://host:port: http://proxy.example")
+            .hasNoCause();
+    }
+
+    @Test
+    void proxyConfig_validUrl_routesJdkClientsThroughTheProxyAndLogsHostAndPort() {
+        List<ILoggingEvent> events = loggedBy(ProxyConfig.class, () -> {
+            ProxyConfig proxyConfig = new ProxyConfig("http://proxy.example:3128");
+
+            assertThat(proxyConfig.proxySelector().select(OUTBOUND_ENDPOINT))
+                .containsExactly(new Proxy(Proxy.Type.HTTP, InetSocketAddress.createUnresolved("proxy.example", 3128)));
+        });
+
+        assertOneLineWithFields(
+            events,
+            Level.INFO,
+            "HTTP proxy configured",
+            Map.of("tenant.message", "host proxy.example, port 3128"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void proxyConfig_noUrl_connectsDirectlyAndLogsThatItDoes(String proxyUrl) {
+        List<ILoggingEvent> events = loggedBy(ProxyConfig.class, () -> {
+            ProxyConfig proxyConfig = new ProxyConfig(proxyUrl);
+
+            assertThat(proxyConfig.proxySelector().select(OUTBOUND_ENDPOINT)).containsExactly(Proxy.NO_PROXY);
+        });
+
+        assertOneLine(events, Level.INFO, "No HTTP_PROXY configured - using direct connections");
+    }
+
+    @Test
+    void proxyConfig_validUrl_leavesTheJvmWideProxySettingsAlone() {
+        ProxySelector selectorBefore = ProxySelector.getDefault();
+
+        new ProxyConfig("http://proxy.example:3128");
 
         assertThat(System.getProperty("http.proxyHost")).isNull();
-        assertThat(events).isNotEmpty().allSatisfy(event -> {
-            assertThat(event.getFormattedMessage())
-                .contains("***@")
-                .doesNotContain("proxy-user")
-                .doesNotContain("password");
-            assertThat(event.getThrowableProxy()).isNull();
-        });
+        assertThat(System.getProperty("https.proxyHost")).isNull();
+        assertThat(ProxySelector.getDefault()).isSameAs(selectorBefore);
     }
 
     @Test
@@ -56,18 +109,5 @@ class ProxyConfigTest {
     void redactCredentials_leavesUrlWithoutCredentialsUnchanged() {
         assertThat(ProxyConfig.redactCredentials("http://proxy.example:3128"))
             .isEqualTo("http://proxy.example:3128");
-    }
-
-    private List<ILoggingEvent> logEventsWhileConfiguringProxy() {
-        Logger logger = (Logger) LoggerFactory.getLogger(ProxyConfig.class);
-        ListAppender<ILoggingEvent> appender = new ListAppender<>();
-        appender.start();
-        logger.addAppender(appender);
-        try {
-            proxyConfig.configureProxy();
-        } finally {
-            logger.detachAppender(appender);
-        }
-        return appender.list;
     }
 }
