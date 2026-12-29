@@ -29,7 +29,7 @@
 ## Logging
 
 - Every line is written by `EcsEventEncoder`, which nests the dotted ECS keys (`event.dataset`, `log.logger`, `process.thread.name`, the MDC's `trace.id`, `http.*` and `url.*`) into objects. CDP's log pipeline drops those fields from a line that writes them flat, as Elastic's own `EcsEncoder` does.
-- The tests write every line they log to `target/ecs-logs`: unit tests through `logback-test.xml` to `unit.log`, integration tests through `logback-integration-test.xml`, which `application-integration-test.yml` names, to `integration.log`. The `Log check` job runs `.github/scripts` over both files and fails when CDP's pipeline would drop a field from a line or reject it.
+- The tests write every line they log to `target/ecs-logs`: unit tests through `logback-test.xml` to `unit.log`, integration tests through `logback-integration-test.xml`, which `application-integration-test.yml` names, to `integration.log`. The `Run Pull Request Checks` job, the one the main ruleset requires, then runs `.github/scripts` over both files and fails when CDP's pipeline would drop a field from a line or reject it.
 
 ## Outbound proxy
 

@@ -81,7 +81,7 @@ The stub simulates AWS STS, Entra and the address lookup gateway for the address
 
 ### Pull request checks
 
-- `Run Pull Request Checks` builds and runs every unit and integration test. The tests write their log lines to `target/ecs-logs`, and `Log check` fails when CDP's log pipeline would drop a field from a line or reject it. The check lives in `.github/scripts`.
+- `Run Pull Request Checks` builds and runs every unit and integration test. The tests write their log lines to `target/ecs-logs`, and the same job then fails when CDP's log pipeline would drop a field from a line or reject it. The check lives in `.github/scripts`.
 - SonarCloud has no project for this repo yet, so no workflow runs a Sonar analysis. Once the project exists, add the analysis the other Java services run to `Run Pull Request Checks` and to `publish.yml`.
 
 ### MDM countries and border control posts
