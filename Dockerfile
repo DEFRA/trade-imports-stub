@@ -1,13 +1,18 @@
 ﻿# Multi-stage Dockerfile for Trade Imports Stub
-# Uses Amazon Corretto 25 (matches project configuration)
+
+################################################################################
+# Base image for every stage. Keep its major in step with .java-version
+# and <java.version> in pom.xml.
+# Dependabot moves the tag here, the only image line it reads in this file.
+################################################################################
+FROM amazoncorretto:25.0.5-alpine3.24 AS corretto
 
 ################################################################################
 # Stage 1: Build
 # - Full JDK for compilation
-# - Run tests
 # - Create executable JAR
 ################################################################################
-FROM amazoncorretto:25-alpine AS build
+FROM corretto AS build
 
 WORKDIR /build
 
@@ -34,7 +39,7 @@ RUN mvn clean package -DskipTests -B
 # - Includes development tools
 # - For local development with docker compose
 ################################################################################
-FROM amazoncorretto:25-alpine AS development
+FROM corretto AS development
 
 WORKDIR /app
 
@@ -65,7 +70,7 @@ ENTRYPOINT ["java", "-jar", "app.jar"]
 #   image rebuild or container bounce
 # - Usage: make docker-compose-dev (stub variant)
 ################################################################################
-FROM amazoncorretto:25-alpine AS dev-run
+FROM corretto AS dev-run
 
 WORKDIR /app
 
@@ -98,7 +103,7 @@ CMD ["dev-run.sh"]
 # - Minimal runtime image
 # - Meets all CDP platform requirements
 ################################################################################
-FROM amazoncorretto:25-alpine AS production
+FROM corretto AS production
 
 WORKDIR /app
 
