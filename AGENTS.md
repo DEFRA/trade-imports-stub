@@ -12,3 +12,7 @@
 - `mvn verify` runs Checkstyle with `config/checkstyle/code-quality.xml`. Fix a new violation; never add it to `config/checkstyle/suppressions.xml`.
 
 Canonical text: .claude/rules/code-quality.md in the trade-imports-workspace repo.
+
+## Design notes
+
+- `docs/design-notes.md` says why the build, logging and outbound proxy are set up as they are. Read it before changing `pom.xml`, the Dockerfile, a logback file or `ProxyConfig`.
