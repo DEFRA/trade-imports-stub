@@ -18,25 +18,51 @@ jobs:
   pr-validator:
     name: Run Pull Request Checks
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
-      - name: Checkout code
+      - name: Check out code
         uses: actions/checkout@v7
+
       - name: Set up Java
         uses: actions/setup-java@v6
         with:
-          distribution: 'corretto'
-          java-version-file: '.java-version'
-          cache: 'maven'
+          distribution: corretto
+          java-version-file: .java-version
+          cache: maven
 
-      - name: Run tests with Testcontainers
-        run: mvn clean verify
+      - name: Build and test
+        run: mvn -B -e clean verify
 
-#      - name: SonarCloud Scan
-#        if: github.actor != 'dependabot[bot]'
-#        uses: SonarSource/sonarqube-scan-action@v5
-#        env:
-#          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-#          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+      - name: Keep the log lines for the log check
+        uses: actions/upload-artifact@v7
+        with:
+          name: ecs-logs
+          path: target/ecs-logs
+
+  log-check:
+    name: Log check
+    needs: pr-validator
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v7
+
+      - name: Fetch the log lines
+        uses: actions/download-artifact@v8
+        with:
+          name: ecs-logs
+          path: target/ecs-logs
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .github/scripts/.nvmrc
+
+      - name: Check every log line is kept whole by CDP
+        run: npm --prefix .github/scripts run check
 
   docker-build-without-branch-image:
     name: Test Docker Image Build
