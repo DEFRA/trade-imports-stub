@@ -17,9 +17,7 @@
 - `jackson-datatype-jsr310` comes from Spring Boot's Jackson, through `spring-boot-starter-json` and `aws-embedded-metrics`, so every Jackson module runs one release.
 - No Spring Cloud and no BouncyCastle is on the classpath. The `dependency-convergence` Enforcer execution fails the build when one library resolves at two versions in the httpcomponents, AWS SDK, Spring Cloud, Jackson or BouncyCastle families. It also bans `bcprov-jdk18on` older than 1.87, which GHSA-9pwp-9qqc-pr26 and GHSA-qp49-qgx5-5m26 affect, and `bcprov-jdk15on`, so a library that brings one in fails the build.
 - Each version family takes its version from one property: `testcontainers.version` and `lombok.version`.
-- Publish submits the resolved Maven tree to GitHub's dependency graph, so Dependabot alerts cover transitive dependencies. Each pull request submits its own tree and runs dependency review, which fails on a critical advisory in a dependency the pull request adds or moves. Dependabot pull requests run it too: the job's `permissions` raise their token to `contents: write`. A fork's pull request gets a read-only token whatever the workflow asks for, so it skips the review.
-- Dependency review sees only what a pull request changes, so an advisory published against a dependency already on `main` does not reach it. The `Critical Advisories` workflow fails on every push to `main`, and each morning, while the repo has an open critical Dependabot alert.
-- OSS Index and OWASP dependency-check are not used: OSS Index refuses requests without an account, and dependency-check needs an NVD API key. Both would need a repo secret. Dependency review and Dependabot alerts read GitHub's advisory database with the workflow's own token.
+- Publish submits the resolved Maven tree to GitHub's dependency graph, so Dependabot alerts cover transitive dependencies.
 
 ### Test container images
 
