@@ -23,12 +23,18 @@
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <lombok.version>1.18.48</lombok.version>
     <testcontainers.version>2.0.5</testcontainers.version>
+    <tomcat.version>10.1.63</tomcat.version>
     <maven-dependency-plugin.version>3.9.0</maven-dependency-plugin.version>
     <maven.test.skip>false</maven.test.skip>
   </properties>
 
   <dependencyManagement>
     <dependencies>
+      <dependency>
+        <groupId>org.apache.tomcat.embed</groupId>
+        <artifactId>tomcat-embed-core</artifactId>
+        <version>${tomcat.version}</version>
+      </dependency>
       <dependency>
         <groupId>org.testcontainers</groupId>
         <artifactId>testcontainers-bom</artifactId>
