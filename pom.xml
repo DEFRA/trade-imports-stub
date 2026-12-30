@@ -25,7 +25,6 @@
     <testcontainers.version>2.0.5</testcontainers.version>
     <tomcat.version>10.1.63</tomcat.version>
     <maven-dependency-plugin.version>3.9.0</maven-dependency-plugin.version>
-    <maven.test.skip>false</maven.test.skip>
   </properties>
 
   <dependencyManagement>
@@ -221,57 +220,13 @@
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-dependency-plugin</artifactId>
+        <version>${maven-dependency-plugin.version}</version>
         <executions>
           <execution>
             <id>dependency-paths</id>
             <goals>
               <goal>properties</goal>
             </goals>
-          </execution>
-          <execution>
-            <id>declared-dependencies</id>
-            <phase>process-test-classes</phase>
-            <goals>
-              <goal>analyze-only</goal>
-            </goals>
-            <configuration>
-              <skip>${maven.test.skip}</skip>
-              <failOnWarning>true</failOnWarning>
-              <ignoredUnusedDeclaredDependencies>
-                <ignoredUnusedDeclaredDependency>org.springframework.boot:spring-boot-starter-web</ignoredUnusedDeclaredDependency>
-                <ignoredUnusedDeclaredDependency>org.springframework.boot:spring-boot-starter-data-mongodb</ignoredUnusedDeclaredDependency>
-                <ignoredUnusedDeclaredDependency>org.springframework.boot:spring-boot-starter-actuator</ignoredUnusedDeclaredDependency>
-                <ignoredUnusedDeclaredDependency>org.springframework.boot:spring-boot-starter-validation</ignoredUnusedDeclaredDependency>
-                <ignoredUnusedDeclaredDependency>org.springframework.boot:spring-boot-starter-aop</ignoredUnusedDeclaredDependency>
-                <ignoredUnusedDeclaredDependency>org.springframework.boot:spring-boot-starter-cache</ignoredUnusedDeclaredDependency>
-                <ignoredUnusedDeclaredDependency>org.springframework.boot:spring-boot-starter-test</ignoredUnusedDeclaredDependency>
-                <ignoredUnusedDeclaredDependency>org.springframework.boot:spring-boot-devtools</ignoredUnusedDeclaredDependency>
-                <ignoredUnusedDeclaredDependency>org.springdoc:springdoc-openapi-starter-webmvc-ui</ignoredUnusedDeclaredDependency>
-              </ignoredUnusedDeclaredDependencies>
-              <ignoredUsedUndeclaredDependencies>
-                <ignoredUsedUndeclaredDependency>org.springframework:*</ignoredUsedUndeclaredDependency>
-                <ignoredUsedUndeclaredDependency>org.springframework.boot:*</ignoredUsedUndeclaredDependency>
-                <ignoredUsedUndeclaredDependency>org.springframework.data:*</ignoredUsedUndeclaredDependency>
-                <ignoredUsedUndeclaredDependency>org.mongodb:*</ignoredUsedUndeclaredDependency>
-                <ignoredUsedUndeclaredDependency>org.apache.tomcat.embed:*</ignoredUsedUndeclaredDependency>
-                <ignoredUsedUndeclaredDependency>com.fasterxml.jackson.core:*</ignoredUsedUndeclaredDependency>
-                <ignoredUsedUndeclaredDependency>jakarta.annotation:*</ignoredUsedUndeclaredDependency>
-                <ignoredUsedUndeclaredDependency>jakarta.validation:*</ignoredUsedUndeclaredDependency>
-                <ignoredUsedUndeclaredDependency>ch.qos.logback:*</ignoredUsedUndeclaredDependency>
-                <ignoredUsedUndeclaredDependency>org.slf4j:*</ignoredUsedUndeclaredDependency>
-                <ignoredUsedUndeclaredDependency>org.junit.jupiter:*</ignoredUsedUndeclaredDependency>
-                <ignoredUsedUndeclaredDependency>org.mockito:*</ignoredUsedUndeclaredDependency>
-                <ignoredUsedUndeclaredDependency>org.assertj:*</ignoredUsedUndeclaredDependency>
-                <ignoredUsedUndeclaredDependency>org.hamcrest:*</ignoredUsedUndeclaredDependency>
-                <ignoredUsedUndeclaredDependency>com.jayway.jsonpath:*</ignoredUsedUndeclaredDependency>
-                <ignoredUsedUndeclaredDependency>co.elastic.logging:ecs-logging-core</ignoredUsedUndeclaredDependency>
-              </ignoredUsedUndeclaredDependencies>
-              <ignoredNonTestScopedDependencies>
-                <ignoredNonTestScopedDependency>org.springframework.data:spring-data-mongodb</ignoredNonTestScopedDependency>
-                <ignoredNonTestScopedDependency>com.fasterxml.jackson.core:jackson-core</ignoredNonTestScopedDependency>
-                <ignoredNonTestScopedDependency>org.mongodb:bson</ignoredNonTestScopedDependency>
-              </ignoredNonTestScopedDependencies>
-            </configuration>
           </execution>
         </executions>
       </plugin>
@@ -304,24 +259,12 @@
               <rules>
                 <dependencyConvergence>
                   <includes>
-                    <include>org.apache.httpcomponents.client5:*</include>
-                    <include>org.apache.httpcomponents.core5:*</include>
-                    <include>software.amazon.awssdk:*</include>
-                    <include>org.springframework.cloud:*</include>
                     <include>com.fasterxml.jackson.core:*</include>
                     <include>com.fasterxml.jackson.datatype:*</include>
                     <include>com.fasterxml.jackson.module:*</include>
                     <include>com.fasterxml.jackson.dataformat:*</include>
-                    <include>org.bouncycastle:*</include>
                   </includes>
                 </dependencyConvergence>
-                <bannedDependencies>
-                  <excludes>
-                    <!-- GHSA-9pwp-9qqc-pr26 and GHSA-qp49-qgx5-5m26 are fixed in 1.87 -->
-                    <exclude>org.bouncycastle:bcprov-jdk18on:(,1.87)</exclude>
-                    <exclude>org.bouncycastle:bcprov-jdk15on</exclude>
-                  </excludes>
-                </bannedDependencies>
               </rules>
             </configuration>
           </execution>

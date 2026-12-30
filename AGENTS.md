@@ -15,4 +15,4 @@ Canonical text: .claude/rules/code-quality.md in the trade-imports-workspace rep
 
 ## Design notes
 
-- `docs/design-notes.md` says why the build, logging and outbound proxy are set up as they are. Read it before changing `pom.xml`, the Dockerfile, a logback file or `ProxyConfig`.
+- `docs/design-notes.md` says why the build and logging are set up as they are. Read it before changing `pom.xml`, the Dockerfile or a logback file.

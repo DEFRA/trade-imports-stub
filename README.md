@@ -76,7 +76,6 @@ The stub simulates AWS STS, Entra and the address lookup gateway for the address
 ### Configuration notes
 
 - The `local` profile turns on DevTools restart on `.reloadtrigger`, which `docker/dev-run.sh` touches once per compile, so the context restarts once per build and not part-way through one.
-- When `HTTP_PROXY` is set to `http://host:port`, the `RestClient` and `RestTemplate` beans send every outbound HTTP and HTTPS call through it, as CDP requires for egress; without it, calls go direct. `ProxyConfig` sets the proxy on each client builder and leaves the JVM-wide proxy settings alone. A value that is not `http://host:port` fails startup, naming the value with its credentials masked and without the parse exception, whose message repeats the URL. `OutboundThroughCdpProxyIT` proves an HTTPS call reaches a Squid proxy as a `CONNECT`.
 - `GlobalExceptionHandler` answers only application exceptions. Spring's own exceptions, such as a 404 for an unknown path, keep Spring's answers.
 
 ### Pull request checks

@@ -13,9 +13,8 @@
 
 ### Dependencies
 
-- `dependency:analyze-only` (execution `declared-dependencies`) runs before the tests and fails the build on a declared dependency nothing uses, or a used one the pom does not declare. A starter is an empty jar that only brings other libraries in, so the check always reports it unused: each starter the service runs on is listed by name in the ignore list, with springdoc's starter and devtools, which bring code in at run time. A starter added to the pom fails the build until it is listed too. The libraries those starters bring are ignored when used undeclared. A new library goes in the pom, and only goes in an ignore list when the same holds for it. The check skips when `maven.test.skip` is set, because test-scope dependencies would then look unused.
 - `jackson-datatype-jsr310` comes from Spring Boot's Jackson, through `spring-boot-starter-json` and `aws-embedded-metrics`, so every Jackson module runs one release.
-- No Spring Cloud and no BouncyCastle is on the classpath. The `dependency-convergence` Enforcer execution fails the build when one library resolves at two versions in the httpcomponents, AWS SDK, Spring Cloud, Jackson or BouncyCastle families. It also bans `bcprov-jdk18on` older than 1.87, which GHSA-9pwp-9qqc-pr26 and GHSA-qp49-qgx5-5m26 affect, and `bcprov-jdk15on`, so a library that brings one in fails the build.
+- The `dependency-convergence` Enforcer execution fails the build when one Jackson library resolves at two versions.
 - Each version family takes its version from one property: `testcontainers.version`, `lombok.version` and `tomcat.version`.
 - `tomcat.version` is Spring Boot's own property, set here to a newer patch on the line Boot 3.5 runs (Tomcat 10.1), because Boot's releases lag the fixes for advisories against it. Dependabot moves a property only when a dependency in this pom names it, so `dependencyManagement` declares `tomcat-embed-core` with `tomcat.version`; Boot's own management of the other Tomcat artifacts reads the same property. The workspace's `tomcat` dependency set keeps the override on its line, since Tomcat 11 needs Spring Boot 4. The service has no Netty, so it sets no `netty.version`. Moving to Spring Boot 4 removes the override.
 - Publish submits the resolved Maven tree to GitHub's dependency graph, so Dependabot alerts cover transitive dependencies.
@@ -36,8 +35,3 @@
 
 - Every line is written by `EcsEventEncoder`, which nests the dotted ECS keys (`event.dataset`, `log.logger`, `process.thread.name`, the MDC's `trace.id`, `http.*` and `url.*`) into objects. CDP's log pipeline drops those fields from a line that writes them flat, as Elastic's own `EcsEncoder` does.
 - The tests write every line they log to `target/ecs-logs`: unit tests through `logback-test.xml` to `unit.log`, integration tests through `logback-integration-test.xml`, which `application-integration-test.yml` names, to `integration.log`. The `Run Pull Request Checks` job, the one the main ruleset requires, then runs `.github/scripts` over both files and fails when CDP's pipeline would drop a field from a line or reject it.
-
-## Outbound proxy
-
-- `ProxyConfig` reads `HTTP_PROXY` (`cdp.proxyUrl`) once and gives each HTTP client builder a `ProxySelector` to set on itself. It sets no JVM proxy property and no default `ProxySelector`, so only the clients built from it go through the proxy. A value that is not `http://host:port` fails startup.
-- `OutboundThroughCdpProxyIT` starts a Squid proxy, sends an HTTPS call through the `RestClient` bean to a host that does not exist and asserts Squid logged a `CONNECT` to it on port 443. The call itself fails: the test proves the route CDP takes, not a response.
