@@ -269,6 +269,7 @@
               <ignoredNonTestScopedDependencies>
                 <ignoredNonTestScopedDependency>org.springframework.data:spring-data-mongodb</ignoredNonTestScopedDependency>
                 <ignoredNonTestScopedDependency>com.fasterxml.jackson.core:jackson-core</ignoredNonTestScopedDependency>
+                <ignoredNonTestScopedDependency>org.mongodb:bson</ignoredNonTestScopedDependency>
               </ignoredNonTestScopedDependencies>
             </configuration>
           </execution>

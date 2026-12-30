@@ -25,6 +25,13 @@
 - Each image an integration test starts is named once, in `src/test/resources/containers/<name>.Dockerfile`, a single `FROM` line Dependabot's `docker` ecosystem moves. Tests read it with `ContainerImages.named("<name>")`, and the `containerImageFromDockerfile` Checkstyle rules refuse an image written in Java: a string passed to a container's constructor, `DockerImageName.parse` or `RemoteDockerImage`, and any string shaped like `owner/name:tag`, `owner/name@sha256:…` or `name:latest`, wherever it is. A bare official image such as `"mongo:7.0"` is not caught by shape, because `host:port` strings look the same. `ContainerImagesTest` fails on a missing tag, on `latest`, and on a tag that is only a major or a major and minor, such as `7.0`, because the image behind it changes with each patch release.
 - Mongo runs the release the workspace stack's `mongo:7.0` pointed at when it was pinned. Squid runs the release `latest` pointed at when it was pinned, `6.6-24.04_beta`, where `_beta` is Ubuntu's release channel, not a Squid beta.
 
+## Default profile test
+
+- `DefaultProfileIT` boots the service with no Spring profile, configured only through the variables CDP sets (`MONGO_URI`, `TRUSTSTORE_CDP_ROOT_CA`, `ENVIRONMENT`; the service's cdp-app-config file sets none of its own), so `application.yml` is what it reads, as on CDP. Every other integration test runs on the `integration-test` profile, which turns Mongo TLS off.
+- Its Mongo requires TLS, with a certificate for `localhost` that `LocalhostTlsCertificate` makes with the JDK's `keytool` at test time, so no private key is kept in the repo. The certificate reaches the service as `TRUSTSTORE_CDP_ROOT_CA`, Base64-encoded PEM, as CDP passes its root certificate, so a Mongo client that stopped trusting `TrustStoreConfiguration`'s context fails the test.
+- It sets `logging.config` to `logback-integration-test.xml`, as the `integration-test` profile does. Spring Boot configures Logback once for the whole test JVM, so a context on another logging configuration changes the console format the other integration tests read.
+- It sets `AWS_EMF_ENVIRONMENT` to `Local`, because the EMF library resolves its environment once per JVM and keeps it, and `STS_SIMULATOR_PORT` to `0`, so the STS simulator's second connector takes a free port rather than 8098, which a running workspace stack holds.
+
 ## Logging
 
 - Every line is written by `EcsEventEncoder`, which nests the dotted ECS keys (`event.dataset`, `log.logger`, `process.thread.name`, the MDC's `trace.id`, `http.*` and `url.*`) into objects. CDP's log pipeline drops those fields from a line that writes them flat, as Elastic's own `EcsEncoder` does.
