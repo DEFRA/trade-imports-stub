@@ -3,9 +3,6 @@ package uk.gov.defra.trade.imports.stubs.mdm.countries;
 import static uk.gov.defra.trade.imports.stubs.mdm.MdmStubResponses.OCP_APIM_SUBSCRIPTION_KEY;
 import static uk.gov.defra.trade.imports.stubs.mdm.MdmStubResponses.withTraceHeader;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import java.util.stream.StreamSupport;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
@@ -13,6 +10,9 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.JsonNodeFactory;
 import uk.gov.defra.trade.imports.utils.FileUtils;
 
 @Slf4j
@@ -47,6 +47,6 @@ public class CountriesController {
 
   private static boolean carriesBlock(JsonNode country, String block) {
     return StreamSupport.stream(country.path("blocks").spliterator(), false)
-        .anyMatch((entry) -> block.equals(entry.path("name").asText()));
+        .anyMatch((entry) -> block.equals(entry.path("name").asString()));
   }
 }
