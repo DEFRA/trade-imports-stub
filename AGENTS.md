@@ -9,6 +9,10 @@
 - Set-up used by two tests goes in the shared helper, such as `IntegrationBase`. Promoting a helper deletes the local copies.
 - Every branch that changes an outcome logs once, with the ids support searches by. Log the throwable, never only `getMessage()`. No request or response bodies at INFO.
 - A test title states what its assertions prove, and the test fails without the change it covers.
-- `mvn verify` runs Checkstyle with `config/checkstyle/code-quality.xml`. Fix a new violation; never add it to `config/checkstyle/suppressions.xml`.
+- `./mvnw verify` runs Checkstyle with `config/checkstyle/code-quality.xml`. Fix a new violation; never add it to `config/checkstyle/suppressions.xml`.
 
 Canonical text: .claude/rules/code-quality.md in the trade-imports-workspace repo.
+
+## Design notes
+
+- `docs/design-notes.md` says why the build and logging are set up as they are. Read it before changing `pom.xml`, the Dockerfile or a logback file.

@@ -76,8 +76,12 @@ The stub simulates AWS STS, Entra and the address lookup gateway for the address
 ### Configuration notes
 
 - The `local` profile turns on DevTools restart on `.reloadtrigger`, which `docker/dev-run.sh` touches once per compile, so the context restarts once per build and not part-way through one.
-- When `HTTP_PROXY` is set to `http://host:port`, every outbound HTTP and HTTPS call goes through it, as CDP requires for egress; without it, calls go direct. A malformed value is logged with its credentials masked and without the parse exception, whose message repeats the URL.
 - `GlobalExceptionHandler` answers only application exceptions. Spring's own exceptions, such as a 404 for an unknown path, keep Spring's answers.
+
+### Pull request checks
+
+- `Run Pull Request Checks` builds and runs every unit and integration test. The tests write their log lines to `target/ecs-logs`, and the same job then fails when CDP's log pipeline would drop a field from a line or reject it. The check lives in `.github/scripts`.
+- SonarCloud has no project for this repo yet, so no workflow runs a Sonar analysis. Once the project exists, add the analysis the other Java services run to `Run Pull Request Checks` and to `publish.yml`.
 
 ### MDM countries and border control posts
 
