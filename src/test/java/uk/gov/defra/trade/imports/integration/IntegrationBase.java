@@ -1,5 +1,6 @@
 package uk.gov.defra.trade.imports.integration;
 
+import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -9,6 +10,7 @@ import uk.gov.defra.trade.imports.testsupport.ContainerImages;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("integration-test")
+@AutoConfigureTestRestTemplate
 abstract class IntegrationBase {
 
     static final MongoDBContainer MONGO_CONTAINER =

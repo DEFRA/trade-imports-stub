@@ -3,15 +3,15 @@ package uk.gov.defra.trade.imports.integration;
 import static org.assertj.core.api.Assertions.assertThat;
 import static uk.gov.defra.trade.imports.stubs.mdm.MdmStubRequests.mdmCallerHeaders;
 
-import com.fasterxml.jackson.databind.JsonNode;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.web.client.TestRestTemplate;
+import org.springframework.boot.resttestclient.TestRestTemplate;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.test.context.TestPropertySource;
+import tools.jackson.databind.JsonNode;
 
 @TestPropertySource(properties = {
     "stub-latency.integrations.mdm.profile=sla",
@@ -40,7 +40,7 @@ class LatencyProfilesIT extends IntegrationBase {
         assertThat(elapsedMs).isGreaterThanOrEqualTo(MDM_DELAY_MS);
 
         JsonNode mdm = integration("mdm");
-        assertThat(mdm.get("profile").asText()).isEqualTo("sla");
+        assertThat(mdm.get("profile").asString()).isEqualTo("sla");
         assertThat(mdm.get("answered").get("count").asInt()).isGreaterThanOrEqualTo(1);
         assertThat(mdm.get("answered").get("p50Ms").asLong()).isGreaterThanOrEqualTo(MDM_DELAY_MS);
         assertThat(mdm.get("answered").get("peakPerSecond").asInt()).isGreaterThanOrEqualTo(1);
@@ -53,7 +53,7 @@ class LatencyProfilesIT extends IntegrationBase {
         assertThat(token.getStatusCode()).isEqualTo(HttpStatus.OK);
 
         JsonNode tradeToken = integration("trade-token");
-        assertThat(tradeToken.get("profile").asText()).isEqualTo("zero-delay");
+        assertThat(tradeToken.get("profile").asString()).isEqualTo("zero-delay");
         assertThat(tradeToken.get("targets").get("p50Ms").asLong()).isZero();
         assertThat(tradeToken.get("targets").get("p95Ms").asLong()).isZero();
         assertThat(tradeToken.get("targets").get("p99Ms").asLong()).isZero();
@@ -93,9 +93,9 @@ class LatencyProfilesIT extends IntegrationBase {
 
     private JsonNode integration(String name) {
         JsonNode body = restTemplate.getForObject("/latency-profiles", JsonNode.class);
-        assertThat(body.get("stub").asText()).isEqualTo("trade-imports-stub");
+        assertThat(body.get("stub").asString()).isEqualTo("trade-imports-stub");
         for (JsonNode integration : body.get("integrations")) {
-            if (name.equals(integration.get("integration").asText())) {
+            if (name.equals(integration.get("integration").asString())) {
                 return integration;
             }
         }

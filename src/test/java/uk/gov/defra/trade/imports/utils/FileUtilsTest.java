@@ -3,13 +3,13 @@ package uk.gov.defra.trade.imports.utils;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.List;
 import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
 class FileUtilsTest {
 
@@ -19,7 +19,7 @@ class FileUtilsTest {
 
   @BeforeEach
   void setUp() {
-    fileUtils = new FileUtils(new ObjectMapper());
+    fileUtils = new FileUtils(JsonMapper.builder().build());
   }
 
   @Test
@@ -31,8 +31,8 @@ class FileUtilsTest {
     // Then
     assertThat(countries.isArray()).isTrue();
     assertThat(countries).hasSize(250);
-    assertThat(countries.get(0).path("alpha2").path("value").asText()).isEqualTo("AW");
-    assertThat(countries.get(0).path("effectiveAlias").asText()).isEqualTo("Aruba");
+    assertThat(countries.get(0).path("alpha2").path("value").asString()).isEqualTo("AW");
+    assertThat(countries.get(0).path("effectiveAlias").asString()).isEqualTo("Aruba");
   }
 
   @Test
@@ -43,16 +43,16 @@ class FileUtilsTest {
 
     // When
     JsonNode spain = StreamSupport.stream(countries.spliterator(), false)
-        .filter((country) -> "ES".equals(country.path("effectiveAlpha2").asText()))
+        .filter((country) -> "ES".equals(country.path("effectiveAlpha2").asString()))
         .findFirst()
         .orElseThrow();
 
     // Then
     assertThat(spain.path("subDivisions")).hasSize(1);
     JsonNode canaryIslands = spain.path("subDivisions").get(0);
-    assertThat(canaryIslands.path("code").path("value").asText()).isEqualTo("ES-CN");
-    assertThat(canaryIslands.path("name").asText()).isEqualTo("Canary Islands");
-    assertThat(canaryIslands.path("blocs")).extracting(JsonNode::asText)
+    assertThat(canaryIslands.path("code").path("value").asString()).isEqualTo("ES-CN");
+    assertThat(canaryIslands.path("name").asString()).isEqualTo("Canary Islands");
+    assertThat(canaryIslands.path("blocs")).extracting(JsonNode::asString)
         .containsExactly("OMR", "GBNAG_SPS_EX");
   }
 
@@ -78,12 +78,12 @@ class FileUtilsTest {
 
     // Then
     assertThat(ports).hasSize(78);
-    assertThat(ports.get(0).path("code").asText()).isEqualTo("GB DYC");
-    assertThat(ports.get(0).path("name").asText()).isEqualTo("Aberdeen Airport");
-    assertThat(ports.get(0).path("traffic").asText()).isEqualTo("Airport");
-    assertThat(ports).extracting((port) -> port.path("code").asText())
+    assertThat(ports.get(0).path("code").asString()).isEqualTo("GB DYC");
+    assertThat(ports.get(0).path("name").asString()).isEqualTo("Aberdeen Airport");
+    assertThat(ports.get(0).path("traffic").asString()).isEqualTo("Airport");
+    assertThat(ports).extracting((port) -> port.path("code").asString())
         .contains("GB EMA", "GB EDI", "GB DVR");
-    assertThat(ports).extracting((port) -> port.path("traffic").asText())
+    assertThat(ports).extracting((port) -> port.path("traffic").asString())
         .allMatch(TRAFFIC_TYPES::contains);
   }
 
@@ -97,7 +97,7 @@ class FileUtilsTest {
 
   private static Stream<String> leafTexts(JsonNode node) {
     return node.isValueNode()
-        ? Stream.of(node.asText())
+        ? Stream.of(node.asString())
         : StreamSupport.stream(node.spliterator(), false).flatMap(FileUtilsTest::leafTexts);
   }
 }

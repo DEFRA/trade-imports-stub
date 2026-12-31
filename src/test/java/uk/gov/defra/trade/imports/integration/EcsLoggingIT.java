@@ -1,17 +1,17 @@
 package uk.gov.defra.trade.imports.integration;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.web.servlet.MockMvc;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
-import java.nio.charset.StandardCharsets;
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
+import java.nio.charset.StandardCharsets;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -29,7 +29,7 @@ class EcsLoggingIT extends IntegrationBase {
 
     private final ByteArrayOutputStream outputStreamCaptor = new ByteArrayOutputStream();
     private final PrintStream originalOut = System.out;
-    private final ObjectMapper objectMapper = new ObjectMapper();
+    private final JsonMapper jsonMapper = JsonMapper.builder().build();
 
     @BeforeEach
     void setUp() {
@@ -56,7 +56,7 @@ class EcsLoggingIT extends IntegrationBase {
         JsonNode logJson = null;
         for (String line : lines) {
             if (line.trim().startsWith("{")) {
-                logJson = objectMapper.readTree(line);
+                logJson = jsonMapper.readTree(line);
 
                 // Find a line that has our MDC fields (request log)
                 if (!logJson.at("/url/full").isMissingNode()) {
@@ -73,11 +73,11 @@ class EcsLoggingIT extends IntegrationBase {
         assertThat(logJson.has("message")).isTrue();
 
         // Verify CDP required fields from MDC
-        assertThat(logJson.at("/trace/id").asText()).isEqualTo("test-trace-123");
+        assertThat(logJson.at("/trace/id").asString()).isEqualTo("test-trace-123");
 
-        assertThat(logJson.at("/http/request/method").asText()).isEqualTo("GET");
+        assertThat(logJson.at("/http/request/method").asString()).isEqualTo("GET");
 
-        assertThat(logJson.at("/url/full").asText()).contains("/actuator/info");
+        assertThat(logJson.at("/url/full").asString()).contains("/actuator/info");
 
         // Verify service metadata
         assertThat(logJson.has("service.name")).isTrue();
@@ -114,7 +114,7 @@ class EcsLoggingIT extends IntegrationBase {
         String[] lines = logOutput.split("\n");
         for (String line : lines) {
             if (line.trim().startsWith("{")) {
-                JsonNode logJson = objectMapper.readTree(line);
+                JsonNode logJson = jsonMapper.readTree(line);
 
                 if (!logJson.at("/url/full").isMissingNode()) {
                     // trace.id should not be present when header is missing
