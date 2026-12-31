@@ -4,6 +4,7 @@ import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -13,10 +14,12 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.web.servlet.MockMvc;
 import uk.gov.defra.trade.imports.exceptions.GlobalExceptionHandler;
 import uk.gov.defra.trade.imports.latency.LatencyConfig;
 import uk.gov.defra.trade.imports.latency.StubLatencies;
+import uk.gov.defra.trade.imports.testsupport.JsonBodies;
 
 @WebMvcTest(FaultsController.class)
 @Import({LatencyConfig.class, StubLatencies.class, StubFaults.class, GlobalExceptionHandler.class})
@@ -133,5 +136,75 @@ class FaultsControllerTest {
             .andExpect(jsonPath("$.integrations[1].injected.reset").value(0))
             .andExpect(jsonPath("$.integrations[1].injected.throttle").value(0))
             .andExpect(jsonPath("$.integrations[1].injected.error").value(0));
+    }
+
+    @Test
+    void putFault_shouldAnswerTheValidationProblem_whenExpiresInSecondsIsMissing() throws Exception {
+        mockMvc.perform(put("/faults/mdm")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"kind\":\"error\",\"rate\":1}"))
+            .andExpect(status().isBadRequest())
+            .andExpect(content().json("""
+                {
+                  "type": "https://api.cdp.defra.cloud/problems/validation-error",
+                  "title": "Validation Error",
+                  "status": 400,
+                  "detail": "Validation failed for one or more fields",
+                  "instance": "/faults/mdm",
+                  "errors": {"expiresInSeconds": "must be greater than or equal to 1"}
+                }
+                """, JsonCompareMode.STRICT));
+    }
+
+    @Test
+    void putFault_shouldAnswerTheNotFoundProblem_forAnUnknownIntegration() throws Exception {
+        mockMvc.perform(put("/faults/sqs")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"kind\":\"error\",\"rate\":1,\"expiresInSeconds\":60}"))
+            .andExpect(status().isNotFound())
+            .andExpect(content().json("""
+                {
+                  "type": "https://api.cdp.defra.cloud/problems/not-found",
+                  "title": "Resource Not Found",
+                  "status": 404,
+                  "detail": "No integration named sqs",
+                  "instance": "/faults/sqs"
+                }
+                """, JsonCompareMode.STRICT));
+    }
+
+    @Test
+    void putFault_shouldAnswerTheBadRequestProblem_forABodyThatIsNotJson() throws Exception {
+        mockMvc.perform(put("/faults/mdm")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"kind\":"))
+            .andExpect(status().isBadRequest())
+            .andExpect(content().json("""
+                {
+                  "type": "about:blank",
+                  "title": "Bad Request",
+                  "status": 400,
+                  "detail": "The fault could not be read: <Jackson message>",
+                  "instance": "/faults/mdm"
+                }
+                """, JsonBodies.strictExceptFieldMatching("detail", "(?s)The fault could not be read: .+")));
+    }
+
+    @Test
+    void putFault_shouldAnswerTheBadRequestProblem_forAPathOutsideTheIntegration() throws Exception {
+        mockMvc.perform(put("/faults/mdm")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"kind\":\"error\",\"rate\":1,\"paths\":[\"/tenant/oauth2/v2.0/token\"],"
+                    + "\"expiresInSeconds\":60}"))
+            .andExpect(status().isBadRequest())
+            .andExpect(content().json("""
+                {
+                  "type": "about:blank",
+                  "title": "Bad Request",
+                  "status": 400,
+                  "detail": "Path /tenant/oauth2/v2.0/token is not one of mdm's paths",
+                  "instance": "/faults/mdm"
+                }
+                """, JsonCompareMode.STRICT));
     }
 }
