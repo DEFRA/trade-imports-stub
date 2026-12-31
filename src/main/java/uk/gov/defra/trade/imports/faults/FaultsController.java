@@ -1,6 +1,7 @@
 package uk.gov.defra.trade.imports.faults;
 
 import jakarta.validation.Valid;
+import java.net.URI;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
@@ -88,7 +89,7 @@ public class FaultsController {
     public ProblemDetail handleUnreadableBody(HttpMessageNotReadableException exception) {
         String detail =
             "The fault could not be read: " + exception.getMostSpecificCause().getMessage();
-        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, detail);
+        return badRequest(detail);
     }
 
     /**
@@ -99,6 +100,12 @@ public class FaultsController {
      */
     @ExceptionHandler(UnknownFaultPathException.class)
     public ProblemDetail handleUnknownPath(UnknownFaultPathException exception) {
-        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, exception.getMessage());
+        return badRequest(exception.getMessage());
+    }
+
+    private static ProblemDetail badRequest(String detail) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, detail);
+        problem.setType(URI.create("about:blank"));
+        return problem;
     }
 }

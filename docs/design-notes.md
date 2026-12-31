@@ -13,10 +13,12 @@
 
 ### Dependencies
 
-- `jackson-datatype-jsr310` comes from Spring Boot's Jackson, through `spring-boot-starter-json` and `aws-embedded-metrics`, so every Jackson module runs one release.
-- The `dependency-convergence` Enforcer execution fails the build when one Jackson library resolves at two versions.
-- Each version family takes its version from one property: `testcontainers.version`, `lombok.version` and `tomcat.version`.
-- `tomcat.version` is Spring Boot's own property, set here to a newer patch on the line Boot 3.5 runs (Tomcat 10.1), because Boot's releases lag the fixes for advisories against it. Dependabot moves a property only when a dependency in this pom names it, so `dependencyManagement` declares `tomcat-embed-core` with `tomcat.version`; Boot's own management of the other Tomcat artifacts reads the same property. The workspace's `tomcat` dependency set keeps the override on its line, since Tomcat 11 needs Spring Boot 4. The service has no Netty, so it sets no `netty.version`. Moving to Spring Boot 4 removes the override.
+- The service runs on Spring Boot 4.1, which brings Jackson 3 (`tools.jackson`), Tomcat 11 and Testcontainers 2 at the versions it manages. The pom overrides none of them.
+- Jackson 2 (`com.fasterxml.jackson`) is still on the classpath, through `aws-embedded-metrics` and springdoc. Jackson 3 ignores Jackson 2's `@JsonNaming` and other databind annotations, so an old import compiles and silently changes a reply's field names. The `noJackson2DataBinding` Checkstyle rule refuses imports from `com.fasterxml.jackson.databind` and `com.fasterxml.jackson.core`. `com.fasterxml.jackson.annotation` is the package Jackson 3 reads too, so it stays allowed.
+- `spring.jackson.use-jackson2-defaults` keeps Jackson 2's reading and writing defaults: a missing primitive reads as its default rather than refusing the body, and properties keep their declared order. It turns off `detect-parameter-names`, which Spring Boot otherwise sets, so `application.yml` turns it back on.
+- The `dependency-convergence` Enforcer execution fails the build when one Jackson library, 2 or 3, resolves at two versions.
+- `lombok.version` and `maven-dependency-plugin.version` are the version properties the pom sets. `maven-dependency-plugin.version` is newer than the release Spring Boot manages.
+- Mongo's connection settings live under `spring.mongodb`, where Spring Boot reads them, and `auto-index-creation` under `spring.data.mongodb`, where Spring Data reads it. `MongoConfig` reads the connection pool, read preference and write concern from `spring.mongodb` too. `management.health.mongodb.enabled: false` keeps Mongo out of `/health`, so the CDP and Dockerfile health checks pass while Mongo is unreachable.
 - Publish submits the resolved Maven tree to GitHub's dependency graph, so Dependabot alerts cover transitive dependencies.
 
 ### Test container images
