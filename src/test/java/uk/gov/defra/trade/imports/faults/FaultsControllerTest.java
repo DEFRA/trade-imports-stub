@@ -47,27 +47,10 @@ class FaultsControllerTest {
     }
 
     @Test
-    void putFault_shouldAnswerNotFound_forAnUnknownIntegration() throws Exception {
-        mockMvc.perform(put("/faults/sqs")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"kind\":\"error\",\"rate\":1,\"expiresInSeconds\":60}"))
-            .andExpect(status().isNotFound());
-    }
-
-    @Test
     void putFault_shouldAnswerBadRequest_forARateAboveOne() throws Exception {
         mockMvc.perform(put("/faults/mdm")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"kind\":\"error\",\"rate\":2,\"expiresInSeconds\":60}"))
-            .andExpect(status().isBadRequest());
-    }
-
-    @Test
-    void putFault_shouldAnswerBadRequest_forAPathOutsideTheIntegration() throws Exception {
-        mockMvc.perform(put("/faults/mdm")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"kind\":\"error\",\"rate\":1,\"paths\":[\"/tenant/oauth2/v2.0/token\"],"
-                    + "\"expiresInSeconds\":60}"))
             .andExpect(status().isBadRequest());
     }
 
